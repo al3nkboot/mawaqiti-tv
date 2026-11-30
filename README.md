@@ -35,6 +35,6 @@ JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew :app:testDebugUnitTest
 
 ## ملاحظات
 
-- الإصدار 1.0.0 (versionCode 1).
+- الإصدار 1.0.1 (versionCode 2).
 - المشروع محلي؛ لا يُنشر عبر GitHub.
 - لا توجد مفاتيح توقيع أو أسرار داخل المستودع.

@@ -1,12 +1,18 @@
 package com.midroid.mawaqititv.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,13 +20,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,9 +45,14 @@ import com.midroid.mawaqititv.data.AppSettings
 import com.midroid.mawaqititv.data.Cities
 import com.midroid.mawaqititv.data.ThemeMode
 import com.midroid.mawaqititv.domain.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
+
+/** TV safe-area inset (~5% of 1080p). */
+private val TvSafePadding = 48.dp
 
 @Composable
 fun SettingsScreen(
@@ -47,6 +65,7 @@ fun SettingsScreen(
 ) {
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+    val listState = rememberLazyListState()
 
     val manual = settings.manual
     var lat by rememberSaveable(manual?.lat) { mutableStateOf(manual?.lat?.toString() ?: "") }
@@ -55,6 +74,8 @@ fun SettingsScreen(
     var zone by rememberSaveable(manual?.zone) { mutableStateOf(manual?.zone ?: ZoneId.systemDefault().id) }
     var manualError by remember { mutableStateOf(false) }
     var newAnnouncement by rememberSaveable { mutableStateOf("") }
+    // Which row, if any, is in edit mode. Only one editor can be open at a time.
+    var editingTag by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun setOffset(index: Int, value: Int) = onChange {
         it.copy(calc = it.calc.copy(adjustments = it.calc.adjustments.mapIndexed { i, v -> if (i == index) value else v }))
@@ -67,8 +88,12 @@ fun SettingsScreen(
     fun setJumuah(t: LocalTime) = onChange { it.copy(jumuahTime = t) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("settings_list").background(MaterialTheme.colorScheme.background).padding(horizontal = 40.dp),
-        contentPadding = PaddingValues(vertical = 24.dp),
+        state = listState,
+        modifier = Modifier.fillMaxSize().testTag("settings_list")
+            .background(MaterialTheme.colorScheme.background)
+            .imePadding()
+            .padding(horizontal = TvSafePadding),
+        contentPadding = PaddingValues(top = 32.dp, bottom = 140.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
@@ -86,7 +111,7 @@ fun SettingsScreen(
                 label = stringResource(R.string.section_city),
                 value = settings.place.nameAr,
                 onClick = onCity,
-                modifier = Modifier.focusRequester(firstFocus),
+                modifier = Modifier.focusRequester(firstFocus).testTag("settings_city"),
             )
         }
         item { SectionTitle(stringResource(R.string.section_manual)) }
@@ -96,56 +121,77 @@ fun SettingsScreen(
                 if (manual != null) {
                     Text(stringResource(R.string.manual_active), color = MaterialTheme.colorScheme.primary, fontSize = 18.sp)
                 }
-                OutlinedTextField(
-                    value = lat,
-                    onValueChange = { lat = it; manualError = false },
-                    label = { Text(stringResource(R.string.lat)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = lon,
-                    onValueChange = { lon = it; manualError = false },
-                    label = { Text(stringResource(R.string.lon)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.place_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = zone,
-                    onValueChange = { zone = it; manualError = false },
-                    label = { Text(stringResource(R.string.timezone)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (manualError) {
-                    Text(stringResource(R.string.manual_error), color = MaterialTheme.colorScheme.error, fontSize = 18.sp)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TvButton(stringResource(R.string.save), onClick = {
-                        when (val r = ManualCoords.build(lat, lon, name, zone)) {
-                            is ManualCoords.Result.Ok -> {
-                                manualError = false
-                                onChange { it.copy(manual = r.place, place = r.place) }
-                            }
-                            is ManualCoords.Result.Bad -> manualError = true
-                        }
-                    }, modifier = Modifier.width(160.dp))
-                    if (manual != null) {
-                        TvButton(stringResource(R.string.clear_manual), onClick = {
-                            manualError = false
-                            onClearManual()
-                        }, modifier = Modifier.width(250.dp))
+            }
+        }
+        item {
+            TvEditRow(
+                label = stringResource(R.string.lat),
+                value = lat,
+                onValueChange = { lat = it; manualError = false },
+                editing = editingTag == "manual_lat",
+                onEdit = { editingTag = "manual_lat" },
+                onDone = { editingTag = null },
+                testTag = "manual_lat",
+                keyboardType = KeyboardType.Decimal,
+            )
+        }
+        item {
+            TvEditRow(
+                label = stringResource(R.string.lon),
+                value = lon,
+                onValueChange = { lon = it; manualError = false },
+                editing = editingTag == "manual_lon",
+                onEdit = { editingTag = "manual_lon" },
+                onDone = { editingTag = null },
+                testTag = "manual_lon",
+                keyboardType = KeyboardType.Decimal,
+            )
+        }
+        item {
+            TvEditRow(
+                label = stringResource(R.string.place_name),
+                value = name,
+                onValueChange = { name = it },
+                editing = editingTag == "manual_name",
+                onEdit = { editingTag = "manual_name" },
+                onDone = { editingTag = null },
+                testTag = "manual_name",
+            )
+        }
+        item {
+            TvEditRow(
+                label = stringResource(R.string.timezone),
+                value = zone,
+                onValueChange = { zone = it; manualError = false },
+                editing = editingTag == "manual_zone",
+                onEdit = { editingTag = "manual_zone" },
+                onDone = { editingTag = null },
+                testTag = "manual_zone",
+            )
+        }
+        if (manualError) {
+            item {
+                Text(stringResource(R.string.manual_error), color = MaterialTheme.colorScheme.error, fontSize = 18.sp)
+            }
+        }
+        item {
+            TvButton(stringResource(R.string.save), onClick = {
+                editingTag = null
+                when (val r = ManualCoords.build(lat, lon, name, zone)) {
+                    is ManualCoords.Result.Ok -> {
+                        manualError = false
+                        onChange { it.copy(manual = r.place, place = r.place) }
                     }
+                    is ManualCoords.Result.Bad -> manualError = true
                 }
+            }, modifier = Modifier.fillMaxWidth().testTag("manual_save"))
+        }
+        if (manual != null) {
+            item {
+                TvButton(stringResource(R.string.clear_manual), onClick = {
+                    manualError = false
+                    onClearManual()
+                }, modifier = Modifier.fillMaxWidth())
             }
         }
 
@@ -161,6 +207,7 @@ fun SettingsScreen(
                     val v = Method.entries
                     onChange { it.copy(calc = it.calc.copy(method = v[(v.indexOf(it.calc.method) + 1) % v.size])) }
                 },
+                tag = "settings_method",
             )
         }
         item {
@@ -221,12 +268,14 @@ fun SettingsScreen(
         }
 
         item {
-            OutlinedTextField(
+            TvEditRow(
+                label = stringResource(R.string.mosque_name),
                 value = settings.mosqueName,
                 onValueChange = { v -> onChange { it.copy(mosqueName = v) } },
-                label = { Text(stringResource(R.string.mosque_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                editing = editingTag == "settings_mosque",
+                onEdit = { editingTag = "settings_mosque" },
+                onDone = { editingTag = null },
+                testTag = "settings_mosque",
             )
         }
 
@@ -251,26 +300,28 @@ fun SettingsScreen(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = newAnnouncement,
-                    onValueChange = { newAnnouncement = it },
-                    label = { Text(stringResource(R.string.announcement_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                TvButton(
-                    label = stringResource(R.string.add),
-                    onClick = {
-                        val text = newAnnouncement.trim()
-                        if (text.isNotEmpty()) {
-                            onChange { it.copy(announcements = it.announcements + text) }
-                            newAnnouncement = ""
-                        }
-                    },
-                    modifier = Modifier.width(140.dp),
-                )
-            }
+            TvEditRow(
+                label = stringResource(R.string.announcement_hint),
+                value = newAnnouncement,
+                onValueChange = { newAnnouncement = it },
+                editing = editingTag == "settings_announcement",
+                onEdit = { editingTag = "settings_announcement" },
+                onDone = { editingTag = null },
+                testTag = "settings_announcement",
+            )
+        }
+        item {
+            TvButton(
+                label = stringResource(R.string.add),
+                onClick = {
+                    val text = newAnnouncement.trim()
+                    if (text.isNotEmpty()) {
+                        onChange { it.copy(announcements = it.announcements + text) }
+                        newAnnouncement = ""
+                    }
+                },
+                modifier = Modifier.width(140.dp),
+            )
         }
 
         item { SectionTitle(stringResource(R.string.section_jumuah)) }
@@ -362,6 +413,101 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * TV-safe text editor row. It is a normal focusable row until OK/click starts edit mode; only then
+ * is the TextField shown and the IME opened. Up/Down never enter edit mode from the row, and while
+ * editing they close the IME and move focus to the adjacent row.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TvEditRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    editing: Boolean,
+    onEdit: () -> Unit,
+    onDone: () -> Unit,
+    testTag: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    val rowFocus = remember { FocusRequester() }
+    val fieldFocus = remember { FocusRequester() }
+    val bringRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    var pendingMove by remember { mutableStateOf<FocusDirection?>(null) }
+    var wasEditing by remember { mutableStateOf(false) }
+
+    fun bringIntoView() {
+        scope.launch { runCatching { bringRequester.bringIntoView() } }
+    }
+
+    LaunchedEffect(editing) {
+        if (editing) {
+            wasEditing = true
+            keyboard?.show()
+            fieldFocus.requestFocus()
+            // Let the IME resize settle, then make sure the editor sits above it.
+            delay(250)
+            runCatching { bringRequester.bringIntoView() }
+        } else if (wasEditing) {
+            wasEditing = false
+            withFrameNanos { }
+            runCatching { rowFocus.requestFocus() }
+            val move = pendingMove
+            pendingMove = null
+            if (move != null) runCatching { focusManager.moveFocus(move) }
+            runCatching { bringRequester.bringIntoView() }
+        }
+    }
+
+    // Consume Back only while editing so the keyboard closes instead of leaving Settings.
+    BackHandler(enabled = editing) {
+        keyboard?.hide()
+        onDone()
+    }
+
+    Box(Modifier.fillMaxWidth().bringIntoViewRequester(bringRequester)) {
+        if (editing) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                label = { Text(label) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    keyboard?.hide()
+                    onDone()
+                }),
+                modifier = Modifier.fillMaxWidth()
+                    .focusRequester(fieldFocus)
+                    .testTag(testTag)
+                    .semantics { contentDescription = label }
+                    .onPreviewKeyEvent { e ->
+                        val isVertical = e.key == Key.DirectionUp || e.key == Key.DirectionDown
+                        if (!isVertical) return@onPreviewKeyEvent false
+                        if (e.type == KeyEventType.KeyDown) {
+                            pendingMove = if (e.key == Key.DirectionDown) FocusDirection.Down else FocusDirection.Up
+                            keyboard?.hide()
+                            onDone()
+                        }
+                        true
+                    },
+            )
+        } else {
+            TvClickRow(
+                label = label,
+                value = value.ifBlank { "—" },
+                onClick = onEdit,
+                modifier = Modifier.focusRequester(rowFocus)
+                    .testTag(testTag)
+                    .onFocusChanged { if (it.isFocused) bringIntoView() },
+            )
+        }
+    }
+}
+
 @Composable
 fun CityPickerScreen(settings: AppSettings, onSelect: (Place) -> Unit, onBack: () -> Unit) {
     val firstFocus = remember { FocusRequester() }
@@ -370,8 +516,10 @@ fun CityPickerScreen(settings: AppSettings, onSelect: (Place) -> Unit, onBack: (
     val groups = remember { Cities.all.groupBy { it.countryAr.ifBlank { "أخرى" } } }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("city_list").background(MaterialTheme.colorScheme.background).padding(horizontal = 40.dp),
-        contentPadding = PaddingValues(vertical = 24.dp),
+        modifier = Modifier.fillMaxSize().testTag("city_list")
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = TvSafePadding),
+        contentPadding = PaddingValues(top = 32.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
@@ -415,7 +563,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Box(
-        Modifier.fillMaxSize().testTag("about_screen").background(MaterialTheme.colorScheme.background).padding(48.dp),
+        Modifier.fillMaxSize().testTag("about_screen").background(MaterialTheme.colorScheme.background).padding(TvSafePadding),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -457,12 +605,12 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun ChoiceStepperRow(label: String, value: String, onPrev: () -> Unit, onNext: () -> Unit) {
-    StepperRow(label, value, onPrev, onNext)
+private fun ChoiceStepperRow(label: String, value: String, onPrev: () -> Unit, onNext: () -> Unit, tag: String? = null) {
+    StepperRow(label, value, onPrev, onNext, tag)
 }
 
 @Composable
-private fun StepperRow(label: String, value: String, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun StepperRow(label: String, value: String, onPrev: () -> Unit, onNext: () -> Unit, tag: String? = null) {
     val c = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp)
@@ -475,7 +623,7 @@ private fun StepperRow(label: String, value: String, onPrev: () -> Unit, onNext:
         Text(label, Modifier.weight(0.7f), fontSize = 22.sp, fontWeight = FontWeight.Medium)
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(Modifier.weight(1.3f), verticalAlignment = Alignment.CenterVertically) {
-                StepButton("−", onPrev)
+                StepButton("−", onPrev, tag?.let { "${it}_prev" })
                 Text(
                     text = value,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
@@ -484,19 +632,20 @@ private fun StepperRow(label: String, value: String, onPrev: () -> Unit, onNext:
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                StepButton("+", onNext)
+                StepButton("+", onNext, tag?.let { "${it}_next" })
             }
         }
     }
 }
 
 @Composable
-private fun StepButton(label: String, onClick: () -> Unit) {
+private fun StepButton(label: String, onClick: () -> Unit, tag: String? = null) {
     var focused by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
         modifier = Modifier.size(52.dp)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .onFocusChanged { focused = it.isFocused }
             .border(if (focused) 3.dp else 1.dp, if (focused) c.primary else c.outline, RoundedCornerShape(10.dp)),
         shape = RoundedCornerShape(10.dp),

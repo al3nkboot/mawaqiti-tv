@@ -43,6 +43,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val hisn = remember { HisnTicker.load(this@MainActivity) }
+            // Registered before the screen content so an editor's BackHandler (added later)
+            // takes priority while the keyboard is open.
+            BackHandler(enabled = screen != Screen.BOARD) {
+                screen = if (screen == Screen.SETTINGS) Screen.BOARD else Screen.SETTINGS
+            }
             MawaqitiTvTheme(settings.theme) {
                 when (screen) {
                     Screen.BOARD -> MainScreen(
@@ -69,9 +74,6 @@ class MainActivity : ComponentActivity() {
                     )
                     Screen.ABOUT -> AboutScreen(onBack = { screen = Screen.SETTINGS })
                 }
-            }
-            BackHandler(enabled = screen != Screen.BOARD) {
-                screen = if (screen == Screen.SETTINGS) Screen.BOARD else Screen.SETTINGS
             }
         }
     }

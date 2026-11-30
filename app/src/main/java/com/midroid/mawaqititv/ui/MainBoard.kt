@@ -65,7 +65,7 @@ fun MainBoard(
         Hijri.format(Hijri.at(settings.place, now, settings.calc, settings.hijriAdjust), true)
     }
     Column(
-        Modifier.fillMaxSize().testTag("main_board").background(MaterialTheme.colorScheme.background).padding(horizontal = 32.dp, vertical = 20.dp),
+        Modifier.fillMaxSize().testTag("main_board").background(MaterialTheme.colorScheme.background).padding(horizontal = 48.dp, vertical = 32.dp),
     ) {
         Header(settings, onSettings)
         if (state.phase == Phase.PRAYER_IN_PROGRESS) {
