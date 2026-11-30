@@ -7,3 +7,5 @@ signing.properties
 keystores/
 .idea/
 *.iml
+.kotlin/
+*.apk
