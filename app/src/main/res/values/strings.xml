@@ -1,0 +1,84 @@
+<resources>
+    <string name="app_name">مواقيتي TV</string>
+    <string name="fajr">الفجر</string>
+    <string name="sunrise">الشروق</string>
+    <string name="dhuhr">الظهر</string>
+    <string name="jumuah">جمعة</string>
+    <string name="asr">العصر</string>
+    <string name="maghrib">المغرب</string>
+    <string name="isha">العشاء</string>
+    <string name="adhan_after">الأذان بعد</string>
+    <string name="iqama_after">الإقامة بعد</string>
+    <string name="prayer_in_progress">الصلاة قائمة</string>
+    <string name="settings">الإعدادات</string>
+    <string name="back">رجوع</string>
+    <string name="announcement_fmt">إعلان — %1$s</string>
+
+    <string name="m_oman">عُمان – وزارة الأوقاف (18°/18° مع احتياط)</string>
+    <string name="m_uaq">أم القرى (مكة)</string>
+    <string name="m_mwl">رابطة العالم الإسلامي</string>
+    <string name="m_dubai">دبي</string>
+    <string name="m_qatar">قطر</string>
+    <string name="m_kuwait">الكويت</string>
+    <string name="m_egypt">مصر – الهيئة المصرية العامة للمساحة</string>
+    <string name="m_karachi">جامعة العلوم الإسلامية، كراتشي</string>
+    <string name="m_isna">أمريكا الشمالية (ISNA)</string>
+
+    <string name="section_city">المدينة</string>
+    <string name="choose_city">اختر المدينة</string>
+    <string name="section_manual">الإحداثيات اليدوية</string>
+    <string name="manual_note">عند الحفظ تتقدّم الإحداثيات على المدينة حتى تُمسح.</string>
+    <string name="manual_active">الإحداثيات اليدوية مفعّلة</string>
+    <string name="lat">خط العرض</string>
+    <string name="lon">خط الطول</string>
+    <string name="place_name">اسم المكان (اختياري)</string>
+    <string name="timezone">المنطقة الزمنية</string>
+    <string name="save">حفظ</string>
+    <string name="clear_manual">مسح الإحداثيات اليدوية</string>
+    <string name="manual_error">تحقّق من خط العرض وخط الطول والمنطقة الزمنية.</string>
+
+    <string name="section_method">طريقة الحساب</string>
+    <string name="section_asr">حساب العصر</string>
+    <string name="asr_shafi">الجمهور (شافعي، مالكي، حنبلي)</string>
+    <string name="asr_hanafi">حنفي</string>
+    <string name="section_highlat">خطوط العرض العليا</string>
+    <string name="hl_none">تلقائي</string>
+    <string name="hl_middle">منتصف الليل</string>
+    <string name="hl_seventh">سُبع الليل</string>
+    <string name="hl_twilight">زاوية الشفق</string>
+    <string name="section_offsets">تعديل الأوقات (بالدقائق)</string>
+    <string name="section_iqama">الإقامة (بالدقائق)</string>
+    <string name="section_duration">مدة الصلاة (بالدقائق)</string>
+    <string name="mosque_name">اسم المسجد</string>
+
+    <string name="section_announcements">الإعلانات</string>
+    <string name="announcement_hint">نص إعلان جديد</string>
+    <string name="add">إضافة</string>
+    <string name="remove">حذف</string>
+    <string name="no_announcements">لا توجد إعلانات</string>
+
+    <string name="section_jumuah">الجمعة</string>
+    <string name="jumuah_hour">ساعة الجمعة</string>
+    <string name="jumuah_minute">دقيقة الجمعة</string>
+    <string name="jumuah_auto">تلقائي (الظهر)</string>
+    <string name="clear_jumuah">مسح وقت الجمعة</string>
+    <string name="jumuah_iqama">إقامة الجمعة</string>
+    <string name="jumuah_iqama_auto">مثل الظهر</string>
+    <string name="reset_default">افتراضي</string>
+
+    <string name="section_hijri">تعديل التاريخ الهجري</string>
+    <string name="section_theme">المظهر</string>
+    <string name="theme_gold">ذهبي داكن</string>
+    <string name="theme_dark">داكن</string>
+    <string name="section_boot">التشغيل عند الإقلاع</string>
+    <string name="auto_start">تشغيل التطبيق تلقائياً</string>
+    <string name="on">مفعّل</string>
+    <string name="off">متوقف</string>
+    <string name="about">حول</string>
+
+    <string name="about_version">الإصدار %1$s (%2$d)</string>
+    <string name="about_x">X: @midroid5G</string>
+    <string name="about_paypal">PayPal: paypal.me/Midroid5G</string>
+    <string name="credit_hisn">بيانات حصن المسلم: asellam/HisnElMuslim — MIT</string>
+    <string name="credit_adhan">حساب الأوقات: batoulapps/adhan — MIT</string>
+</resources>
