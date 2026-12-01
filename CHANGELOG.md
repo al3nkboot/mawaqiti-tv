@@ -1,5 +1,11 @@
 # سجل التغييرات
 
+## 1.0.2 — 1 ديسمبر 2026
+
+- إعادة توقيع التطبيق بمفتاح توقيع جديد.
+- لا ميزات جديدة ولا إصلاحات في هذا الإصدار، والكود هو نفسه المستخدم في الإصدار السابق.
+- تنبيه مهم: من ثبّت نسخة سابقة على الجهاز يحذفها أولاً ثم يثبّت هذه النسخة، لأن التحديث المباشر لا يعمل مع مفتاح التوقيع الجديد.
+
 ## 1.0.1 — 30 نوفمبر 2026
 
 - إصلاح مشكلة كانت توقف أسهم جهاز التحكم عند إدخال الإحداثيات في الإعدادات.
@@ -17,6 +23,12 @@
 ---
 
 ## English
+
+### 1.0.2 — 1 December 2026
+
+- Re-signed the app with a new signing key.
+- No new features or fixes in this release; the code is identical to the previous version.
+- Important: if a previous version is installed, uninstall it first, then install this one. In-place updates do not work with the new signing key.
 
 ### 1.0.1 — 30 November 2026
 
