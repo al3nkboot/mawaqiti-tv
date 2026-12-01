@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">مواقيتي TV</string>
+    <string name="verse_salah">إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا</string>
+    <string name="adhan">الأذان</string>
+    <string name="iqama">الإقامة</string>
+    <string name="jumuah_row">الجمعة</string>
     <string name="fajr">الفجر</string>
     <string name="sunrise">الشروق</string>
     <string name="dhuhr">الظهر</string>

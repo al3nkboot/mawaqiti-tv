@@ -90,7 +90,7 @@ class ScreenshotsTvTest {
         val file = File(shotsDir, "$name.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         runCatching {
-            val artifacts = File("/workspace/apps/mawaqiti-tv-artifacts/1.0.0/screenshots").apply { mkdirs() }
+            val artifacts = File("/workspace/apps/mawaqiti-tv-artifacts/1.1.0-beta1").apply { mkdirs() }
             file.copyTo(File(artifacts, file.name), overwrite = true)
         }.onFailure { println("Screenshot artifact copy failed: ${it.message}") }
     }

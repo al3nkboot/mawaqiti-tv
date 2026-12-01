@@ -38,16 +38,36 @@ fun methodName(m: Method): String = stringResource(
     }
 )
 
-/** 12-hour clock with Western digits and Arabic ص/م suffix. */
-fun formatTime(t: ZonedDateTime, arabic: Boolean): String {
+/** 12-hour clock with Western digits and Arabic ص/م suffix.
+ *  [compact] drops the suffix and zero-pads the hour for the dense board. */
+fun formatTime(t: ZonedDateTime, arabic: Boolean, compact: Boolean = false): String {
     val h = t.hour % 12
-    val s = "%d:%02d".format(Locale.ROOT, if (h == 0) 12 else h, t.minute)
-    return s + if (arabic) (if (t.hour < 12) " ص" else " م") else (if (t.hour < 12) " AM" else " PM")
+    val hour = if (h == 0) 12 else h
+    val body = if (compact) "%02d:%02d".format(Locale.ROOT, hour, t.minute)
+        else "%d:%02d".format(Locale.ROOT, hour, t.minute)
+    if (compact) return body
+    return body + if (arabic) (if (t.hour < 12) " ص" else " م") else (if (t.hour < 12) " AM" else " PM")
+}
+
+/** HH:MM:SS, 12-hour, Western digits, no suffix. Ticks with the passed instant. */
+fun formatClock(t: ZonedDateTime): String {
+    val h = t.hour % 12
+    return "%02d:%02d:%02d".format(Locale.ROOT, if (h == 0) 12 else h, t.minute, t.second)
+}
+
+fun dayOfWeekName(d: LocalDate, arabic: Boolean): String {
+    val loc = if (arabic) Locale("ar") else Locale.ENGLISH
+    return d.dayOfWeek.getDisplayName(TextStyle.FULL, loc)
+}
+
+/** Gregorian day, month, and year — day-of-week is shown separately on the board. */
+fun formatGregorianDate(d: LocalDate, arabic: Boolean): String {
+    val loc = if (arabic) Locale("ar") else Locale.ENGLISH
+    val mon = d.month.getDisplayName(TextStyle.FULL, loc)
+    return "${d.dayOfMonth} $mon ${d.year}"
 }
 
 fun formatGregorian(d: LocalDate, arabic: Boolean): String {
-    val loc = if (arabic) Locale("ar") else Locale.ENGLISH
-    val dow = d.dayOfWeek.getDisplayName(TextStyle.FULL, loc)
-    val mon = d.month.getDisplayName(TextStyle.FULL, loc)
-    return "$dow، ${d.dayOfMonth} $mon ${d.year}".let { if (arabic) it else it.replace("،", ",") }
+    val sep = if (arabic) "،" else ","
+    return "${dayOfWeekName(d, arabic)}$sep ${formatGregorianDate(d, arabic)}"
 }
