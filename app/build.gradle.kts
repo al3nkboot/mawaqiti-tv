@@ -16,12 +16,12 @@ val releaseProps: Properties? = loadProps("../../keys/mawaqiti-tv/signing.proper
 
 android {
     namespace = "com.midroid.mawaqititv"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.midroid.mawaqititv"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 4
         versionName = "1.1.0-beta1"
     }
